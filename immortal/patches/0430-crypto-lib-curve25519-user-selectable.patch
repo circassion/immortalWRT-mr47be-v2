@@ -1,0 +1,26 @@
+From: openwrt <openwrt@local>
+Date: Sat, 28 Nov 2026 15:00:00 +0300
+Subject: [PATCH] crypto: make CRYPTO_LIB_CURVE25519 user-selectable
+
+The amneziawg kernel module needs the exported symbol 'curve25519', provided
+by lib/crypto/curve25519.c. That object is only built when
+CONFIG_CRYPTO_LIB_CURVE25519 is set, but the symbol in lib/crypto/Kconfig has
+no prompt of its own, so a value written into the kernel .config is dropped
+by syncconfig and the module is never built. The same holds for
+CRYPTO_LIB_CHACHA and CRYPTO_LIB_POLY1305, but those are pulled in by
+select from CRYPTO_CHACHA20POLY1305, which does have a prompt.
+
+Give CRYPTO_LIB_CURVE25519 an explicit prompt so it can be requested as a
+module the same way the other lib/crypto libraries are.
+
+--- a/lib/crypto/Kconfig
++++ b/lib/crypto/Kconfig
+@@ -56,7 +56,7 @@
+ 	default y if X86_64
+ 
+ config CRYPTO_LIB_CURVE25519
+-	tristate
++	tristate "Curve25519 library functions"
+ 	select CRYPTO_LIB_UTILS
+ 	help
+ 	  The Curve25519 library functions.  Select this if your module uses any

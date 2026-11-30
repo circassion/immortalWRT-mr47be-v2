@@ -1,0 +1,30 @@
+From: openwrt <openwrt@local>
+Date: Sat, 28 Nov 2026 20:45:00 +0300
+Subject: [PATCH] crypto: make CRYPTO_LIB_CHACHA20POLY1305 user-selectable
+
+The amneziawg kernel module calls the legacy chacha20-poly1305 helpers
+chacha20poly1305_encrypt(), chacha20poly1305_decrypt(),
+chacha20poly1305_encrypt_sg_inplace(), chacha20poly1305_decrypt_sg_inplace(),
+xchacha20poly1305_encrypt() and xchacha20poly1305_decrypt().
+
+Those helpers live in lib/crypto/chacha20poly1305.c and are exported with
+EXPORT_SYMBOL(), but the CRYPTO_LIB_CHACHA20POLY1305 symbol in
+lib/crypto/Kconfig has no prompt of its own. A value written into the
+kernel .config is therefore discarded by syncconfig, the object is never
+built, the symbols never reach Module.symvers and the amneziawg module
+fails with 'modpost: "chacha20poly1305_encrypt" [amneziawg.ko] undefined!'.
+
+Give the symbol an explicit prompt so it can be enabled and the helpers
+become available to out-of-tree modules.
+
+--- a/lib/crypto/Kconfig
++++ b/lib/crypto/Kconfig
+@@ -126,7 +126,7 @@
+ 	default 1
+ 
+ config CRYPTO_LIB_CHACHA20POLY1305
+-	tristate
++	tristate "ChaCha20-Poly1305 library functions"
+ 	select CRYPTO_LIB_CHACHA
+ 	select CRYPTO_LIB_POLY1305
+ 	select CRYPTO_LIB_UTILS

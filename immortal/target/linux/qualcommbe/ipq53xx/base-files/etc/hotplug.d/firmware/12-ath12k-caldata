@@ -1,0 +1,64 @@
+#!/bin/sh
+# Extract the correct calibration block from ART even if the firmware request
+# name does not match the expected pattern.
+
+. /lib/functions/caldata.sh
+
+fwlog() { echo "caldata12: $*" > /dev/kmsg; }
+
+if [ -e "/lib/firmware/$FIRMWARE" ]; then
+	fwlog "already-present '$FIRMWARE'"
+	exit 0
+fi
+
+board=$(board_name)
+fwlog "request '$FIRMWARE' board='$board'"
+
+case "$FIRMWARE" in
+"ath12k/IPQ5332/hw1.0/cal-ahb-c000000.wifi.bin")
+	case "$board" in
+	gl.inet,gl-be6500)
+		caldata_extract "0:art" 0x1000 0x20000
+		;;
+	gl.inet,gl-be9300)
+		caldata_extract_mmc "0:ART" 0x1000 0x20000
+		;;
+	mercusys,mr47be-v2)
+		fwlog "extract ahb 0:art 0x1000 0xf800"
+		caldata_extract "0:art" 0x1000 0xf800
+		;;
+	esac
+	;;
+"ath12k/QCN9274/hw2.0/cal-pci-0001:01:00.0.bin")
+	case "$board" in
+	gl.inet,gl-be6500)
+		caldata_extract "0:art" 0x58800 0x18800
+		;;
+	gl.inet,gl-be9300)
+		caldata_extract_mmc "0:ART" 0x58800 0x27800
+		;;
+	mercusys,mr47be-v2)
+		fwlog "extract pci 0:art 0x58800 0x27800"
+		caldata_extract "0:art" 0x58800 0x27800
+		;;
+	esac
+	;;
+*)
+	case "$FIRMWARE" in
+	*cal-ahb-*c000000.wifi.bin)
+		fwlog "FALLBACK-ahb for '$FIRMWARE'"
+		mkdir -p "/lib/firmware/$(dirname "$FIRMWARE")"
+		caldata_extract "0:art" 0x1000 0xf800
+		;;
+	*cal-pci-*0001:01:00.0.bin)
+		fwlog "FALLBACK-pci for '$FIRMWARE'"
+		mkdir -p "/lib/firmware/$(dirname "$FIRMWARE")"
+		caldata_extract "0:art" 0x58800 0x27800
+		;;
+	*)
+		fwlog "UNMATCHED '$FIRMWARE'"
+		exit 1
+		;;
+	esac
+	;;
+esac
